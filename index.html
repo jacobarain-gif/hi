@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>Glitch Runner</title>
+<style>
+  body { margin:0; background:#000; display:flex; justify-content:center; align-items:center; height:100vh; }
+  canvas { 
+    background: radial-gradient(circle at center, #1a0033, #000);
+    border:3px solid #ff00ff;
+    box-shadow:0 0 25px #ff00ff;
+    border-radius:15px;
+  }
+  #splash {
+    position: fixed;
+    top:0; left:0; width:100%; height:100%;
+    background:#000;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index: 9999;
+    opacity:1;
+    transition: opacity 1s ease;
+  }
+</style>
+</head>
+<body>
+<div id="splash">
+  <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAAYACAIAAABn4K39AAEC6GNhQlgAAQLoanV...IAAAKoAOJtxA3VybjpjMnBhOjNhNjFhZmE1LTE3YmMtNDdkMi05NDI0LWVlN2Rl" style="width:420px;max-width:90%;border-radius:12px;box-shadow:0 0 40px #ff00ff;">
+</div>
+<div style="text-align:center;margin-bottom:12px;">
+  <img id="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABAAAAAYACAIAAABn4K39AAEC6GNhQlgAAQLoanV...IAAAKoAOJtxA3VybjpjMnBhOjNhNjFhZmE1LTE3YmMtNDdkMi05NDI0LWVlN2Rl" alt="Glitch Runner Logo" style="width:380px;max-width:90%;border-radius:8px;box-shadow:0 6px 20px rgba(255,0,255,0.2);">
+</div>
+
+<div id="startScreen" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#000;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:9999;color:#0ff;font-size:40px;font-family:Arial;cursor:pointer;">
+  <span>START</span>
+</div>
+
+<canvas id="game" width="600" height="300"></canvas>
+<audio id="music" src="https://cdn.jsdelivr.net/gh/jarrekk/loop-audio@main/retro_loop.mp3" loop></audio>
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const audio = document.getElementById("music");
+const startScreen = document.getElementById("startScreen");
+const splash = document.getElementById("splash");
+
+// --- Remove splash after 1 second ---
+setTimeout(() => {
+    splash.style.opacity = 0;
+    setTimeout(() => splash.style.display = "none", 900);
+}, 1000);
+
+// PLAYER FIX
+let player = {
+    x: 50,
+    y: 200,
+    vy: 0,
+    width: 30,
+    height: 30
+};
+
+let gravity = 0.6;
+let jumpForce = -10;
+let obstacles = [];
+let score = 0;
+let gameRunning = false;
+
+startScreen.addEventListener("click", () => {
+    startScreen.style.display = "none";
+    audio.play().catch(e => console.log("Audio blocked:", e));
+    startGame();
+});
+
+document.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && player.y >= 200 && gameRunning) {
+        player.vy = jumpForce;
+    }
+});
+
+function startGame() {
+    gameRunning = true;
+    obstacles = [];
+    score = 0;
+    loop();
+}
+
+function spawnObstacle() {
+    obstacles.push({ x: 600, width: 40, height: 40 });
+}
+setInterval(spawnObstacle, 1500);
+
+function loop() {
+    if (!gameRunning) return;
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // Update player
+    player.vy += gravity;
+    player.y += player.vy;
+    if (player.y > 200) { player.y = 200; player.vy = 0; }
+
+    ctx.fillStyle = "#0ff";
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+
+    // Obstacles
+    ctx.fillStyle = "#f0f";
+    obstacles.forEach((obs) => {
+        obs.x -= 5;
+        ctx.beginPath();
+        ctx.moveTo(obs.x, 220 + obs.height);
+        ctx.lineTo(obs.x + obs.width/2, 220);
+        ctx.lineTo(obs.x + obs.width, 220 + obs.height);
+        ctx.closePath();
+        ctx.fill();
+
+        if (player.x < obs.x + obs.width && player.x + player.width > obs.x && player.y + player.height > 220) {
+            gameRunning = false;
+            alert("Game Over! Score: " + score);
+            startScreen.style.display = "flex";
+        }
+    });
+
+    score++;
+    ctx.fillStyle = "white";
+    ctx.font = "20px Arial";
+    ctx.fillText("Score: " + score, 10, 25);
+
+    requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
